@@ -248,12 +248,6 @@ export default function Home() {
     setWaterReminderFeedback(translate('Conferindo permissão de notificações…', locale));
     setWaterReminderNeedsSettings(false);
     try {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('daily-reminders', {
-          name: translate('Lembretes diários', locale),
-          importance: Notifications.AndroidImportance.DEFAULT,
-        });
-      }
       const existing = await Notifications.getPermissionsAsync();
       setWaterReminderFeedback(translate('Solicitando permissão ao Android…', locale));
       const permission = existing.status === 'granted' ? existing : await Notifications.requestPermissionsAsync({ android: {} });
@@ -516,19 +510,14 @@ export default function Home() {
         return;
       }
       const [hour, minute] = waterReminderTime.split(':').map(Number);
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('daily-reminders', {
-          name: translate('Lembretes diários', locale),
-          importance: Notifications.AndroidImportance.DEFAULT,
-        });
-      }
       await Notifications.scheduleNotificationAsync({
         content: {
           title: translate('Pausa para água', locale),
           body: translate('Um momento para beber alguns goles e seguir no seu ritmo.', locale),
           data: { tag: reminderNotificationTag },
         },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, ...(Platform.OS === 'android' ? { channelId: 'daily-reminders' } : {}) },
+        // Without an explicit channel ID, expo-notifications creates its Android fallback channel.
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute },
       });
     };
     syncSchedule().catch((error) => {

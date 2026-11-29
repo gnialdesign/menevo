@@ -155,6 +155,7 @@ export default function Home() {
   const [waterReminderTime, setWaterReminderTime] = useState('12:00');
   const [waterReminderExpanded, setWaterReminderExpanded] = useState(false);
   const [waterReminderBusy, setWaterReminderBusy] = useState(false);
+  const [waterReminderTestBusy, setWaterReminderTestBusy] = useState(false);
   const [waterReminderFeedback, setWaterReminderFeedback] = useState('');
   const [waterReminderNeedsSettings, setWaterReminderNeedsSettings] = useState(false);
   const [remindersLoaded, setRemindersLoaded] = useState(false);
@@ -232,7 +233,7 @@ export default function Home() {
   };
 
   const toggleWaterReminder = async () => {
-    if (waterReminderBusy) return;
+    if (waterReminderBusy || waterReminderTestBusy) return;
     if (waterReminderEnabled) {
       setWaterReminderEnabled(false);
       setWaterReminderNeedsSettings(false);
@@ -266,6 +267,40 @@ export default function Home() {
       showNotice(translate('Não foi possível ativar o lembrete.', locale));
     } finally {
       setWaterReminderBusy(false);
+    }
+  };
+
+  const testWaterReminder = async () => {
+    if (waterReminderTestBusy || waterReminderBusy) return;
+    if (Platform.OS === 'web') {
+      setWaterReminderFeedback(translate('O teste funciona no app para celular.', locale));
+      return;
+    }
+    setWaterReminderTestBusy(true);
+    setWaterReminderFeedback(translate('Conferindo permissão de notificações…', locale));
+    setWaterReminderNeedsSettings(false);
+    try {
+      const existing = await Notifications.getPermissionsAsync();
+      const permission = existing.status === 'granted' ? existing : await Notifications.requestPermissionsAsync({ android: {} });
+      if (permission.status !== 'granted') {
+        setWaterReminderNeedsSettings(!permission.canAskAgain);
+        setWaterReminderFeedback(translate(permission.canAskAgain ? 'Não foi possível liberar as notificações. Tente novamente.' : 'As notificações estão bloqueadas. Abra as configurações do app e permita notificações.', locale));
+        return;
+      }
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: translate('Pausa para água · teste', locale),
+          body: translate('Se esta notificação apareceu, o teste funcionou. Ela não ativa o lembrete diário.', locale),
+          data: { tag: 'water-reminder-test' },
+        },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3 },
+      });
+      setWaterReminderFeedback(translate('Teste enviado. A notificação deve chegar em instantes.', locale));
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : '';
+      setWaterReminderFeedback(detail ? `${translate('Erro ao enviar teste:', locale)} ${detail}` : translate('Não foi possível enviar o teste. Tente novamente.', locale));
+    } finally {
+      setWaterReminderTestBusy(false);
     }
   };
 
@@ -897,7 +932,7 @@ export default function Home() {
       <View style={s.todaySection}><Text style={s.sectionTitle}>PREFERÊNCIAS</Text></View>
       <View style={l.localeSection}><Text style={l.localeHeading}>IDIOMA</Text><View style={l.localeOptions}>{localeOptions.map((option) => <TouchableOpacity key={option.id} accessibilityRole="radio" accessibilityLabel={`${translate('IDIOMA', locale)}: ${option.nativeName}`} accessibilityState={{ selected: locale === option.id }} onPress={() => changeLocale(option.id)} style={[l.localeOption, locale === option.id && l.localeOptionActive]}><Text style={[l.localeName, locale === option.id && l.localeNameActive]}>{option.nativeName}</Text><Text style={[l.localeCode, locale === option.id && l.localeNameActive]}>{option.label}</Text></TouchableOpacity>)}</View></View>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: waterReminderExpanded }} onPress={() => setWaterReminderExpanded((value) => !value)} style={[s.preferenceRow, s.rowRule]}><Text style={s.preferenceLabel}>LEMBRETES</Text><Text style={s.preferenceValue}>{waterReminderEnabled ? `${translate('Ativado', locale)} · ${waterReminderTime}` : translate('Desativado', locale)}</Text><Text style={s.preferenceArrow}>{waterReminderExpanded ? '↗' : '↘'}</Text></TouchableOpacity>
-      {waterReminderExpanded ? <View style={l.reminderPanel}><Text style={l.reminderTitle}>PAUSA PARA ÁGUA</Text><Text style={l.reminderCopy}>Escolha uma pausa da sua rotina. Você recebe um lembrete por dia nesse horário.</Text><View style={l.reminderTimes}>{reminderTimes.map(({ time, label }) => <TouchableOpacity key={time} accessibilityRole="radio" accessibilityLabel={`${time}, ${translate(label, locale)}`} accessibilityState={{ selected: waterReminderTime === time }} onPress={() => updateWaterReminderTime(time)} style={[l.reminderTime, waterReminderTime === time && l.reminderTimeActive]}><Text style={[l.reminderTimeText, waterReminderTime === time && l.reminderTimeTextActive]}>{time}</Text><Text style={[l.reminderTimeLabel, waterReminderTime === time && l.reminderTimeTextActive]}>{translate(label, locale)}</Text></TouchableOpacity>)}</View><TouchableOpacity disabled={waterReminderBusy} onPress={toggleWaterReminder} style={[l.reminderAction, waterReminderEnabled && l.reminderActionOff, waterReminderBusy && { opacity: 0.55 }]}><Text style={l.reminderActionText}>{waterReminderBusy ? 'ATIVANDO…' : waterReminderEnabled ? 'DESATIVAR LEMBRETE' : 'ATIVAR LEMBRETE DIÁRIO'}</Text><Text style={l.reminderActionArrow}>{waterReminderBusy ? '···' : waterReminderEnabled ? '×' : '↗'}</Text></TouchableOpacity>{waterReminderFeedback ? <Text style={l.reminderFeedback}>{waterReminderFeedback}</Text> : null}{waterReminderNeedsSettings ? <TouchableOpacity onPress={() => Linking.openSettings().catch(() => setWaterReminderFeedback(translate('Não foi possível abrir as configurações do aparelho.', locale)))} style={l.reminderSettingsButton}><Text style={l.reminderSettingsText}>ABRIR CONFIGURAÇÕES</Text><Text style={l.reminderActionArrow}>↗</Text></TouchableOpacity> : null}</View> : null}
+      {waterReminderExpanded ? <View style={l.reminderPanel}><Text style={l.reminderTitle}>PAUSA PARA ÁGUA</Text><Text style={l.reminderCopy}>Um aviso opcional para lembrar de beber alguns goles e retomar o dia. Escolha uma das quatro pausas sugeridas; o aviso se repete uma vez por dia. O app não mede sua hidratação nem define uma meta.</Text><TouchableOpacity accessibilityRole="button" disabled={waterReminderTestBusy || waterReminderBusy} onPress={testWaterReminder} style={[l.reminderTestAction, (waterReminderTestBusy || waterReminderBusy) && { opacity: 0.55 }]}><Text style={l.reminderTestText}>{waterReminderTestBusy ? 'PREPARANDO TESTE…' : 'TESTAR NOTIFICAÇÃO AGORA'}</Text><Text style={l.reminderTestArrow}>{waterReminderTestBusy ? '···' : '↗'}</Text></TouchableOpacity><Text style={l.reminderTestNote}>Envia só uma notificação de teste; não ativa o lembrete diário.</Text><View style={l.reminderTimes}>{reminderTimes.map(({ time, label }) => <TouchableOpacity key={time} accessibilityRole="radio" accessibilityLabel={`${time}, ${translate(label, locale)}`} accessibilityState={{ selected: waterReminderTime === time }} onPress={() => updateWaterReminderTime(time)} style={[l.reminderTime, waterReminderTime === time && l.reminderTimeActive]}><Text style={[l.reminderTimeText, waterReminderTime === time && l.reminderTimeTextActive]}>{time}</Text><Text style={[l.reminderTimeLabel, waterReminderTime === time && l.reminderTimeTextActive]}>{translate(label, locale)}</Text></TouchableOpacity>)}</View><TouchableOpacity disabled={waterReminderBusy || waterReminderTestBusy} onPress={toggleWaterReminder} style={[l.reminderAction, waterReminderEnabled && l.reminderActionOff, (waterReminderBusy || waterReminderTestBusy) && { opacity: 0.55 }]}><Text style={l.reminderActionText}>{waterReminderBusy ? 'ATIVANDO…' : waterReminderEnabled ? 'DESATIVAR LEMBRETE' : 'ATIVAR LEMBRETE DIÁRIO'}</Text><Text style={l.reminderActionArrow}>{waterReminderBusy ? '···' : waterReminderEnabled ? '×' : '↗'}</Text></TouchableOpacity>{waterReminderFeedback ? <Text style={l.reminderFeedback}>{waterReminderFeedback}</Text> : null}{waterReminderNeedsSettings ? <TouchableOpacity onPress={() => Linking.openSettings().catch(() => setWaterReminderFeedback(translate('Não foi possível abrir as configurações do aparelho.', locale)))} style={l.reminderSettingsButton}><Text style={l.reminderSettingsText}>ABRIR CONFIGURAÇÕES</Text><Text style={l.reminderActionArrow}>↗</Text></TouchableOpacity> : null}</View> : null}
       {[[ 'PRIVACIDADE', 'Seus dados são seus'], ['AJUDA', 'Suporte e respostas']].map(([label, value], i) => <TouchableOpacity key={label} style={[s.preferenceRow, i === 0 && s.rowRule]} onPress={() => showNotice(translate('Configuração em breve.', locale))}><Text style={s.preferenceLabel}>{label}</Text><Text style={s.preferenceValue}>{value}</Text><Text style={s.preferenceArrow}>↗</Text></TouchableOpacity>)}
       <View style={s.profilePlan}><Text style={s.profilePlanLabel}>PLANO ATUAL</Text><Text style={s.profilePlanTitle}>Evolução gratuita</Text><Text style={s.profilePlanSub}>Seu primeiro passo começa aqui.</Text></View>
     </ScrollView>}
@@ -927,7 +962,7 @@ const s = StyleSheet.create({
 const l = StyleSheet.create({
   localeSection:{marginBottom:8},localeHeading:{fontSize:8,fontWeight:'900',letterSpacing:1.1,color:green,marginBottom:9},localeOptions:{flexDirection:'row',gap:8},
   localeOption:{flex:1,minHeight:53,paddingHorizontal:9,paddingVertical:8,backgroundColor:'#E7E8DE',justifyContent:'space-between',borderTopLeftRadius:17,borderTopRightRadius:4,borderBottomLeftRadius:4,borderBottomRightRadius:17,borderWidth:1,borderColor:'#D8D8CA'},localeOptionActive:{backgroundColor:ink,borderColor:ink},localeName:{fontFamily:'sans-serif-condensed',fontSize:12,fontWeight:'900',color:ink},localeCode:{alignSelf:'flex-end',fontSize:6,fontWeight:'900',letterSpacing:1,color:green},localeNameActive:{color:paper},
-  reminderPanel:{padding:14,marginBottom:6,backgroundColor:'#E7E8DE',borderTopLeftRadius:4,borderTopRightRadius:22,borderBottomLeftRadius:22,borderBottomRightRadius:4},reminderTitle:{fontFamily:'sans-serif-condensed',fontSize:15,fontWeight:'900',letterSpacing:.5,color:ink},reminderCopy:{fontSize:9,lineHeight:14,color:quiet,marginTop:5},reminderTimes:{flexDirection:'row',gap:7,marginTop:13},reminderTime:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',gap:2,backgroundColor:paper,borderRadius:14,borderWidth:1,borderColor:line},reminderTimeActive:{backgroundColor:ink,borderColor:ink},reminderTimeText:{fontSize:9,fontWeight:'800',color:ink},reminderTimeLabel:{fontSize:6,fontWeight:'800',letterSpacing:.2,color:quiet},reminderTimeTextActive:{color:paper},reminderAction:{minHeight:38,marginTop:12,paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:orange,borderTopLeftRadius:4,borderTopRightRadius:15,borderBottomLeftRadius:15,borderBottomRightRadius:4},reminderActionOff:{backgroundColor:ink},reminderActionText:{fontSize:7,fontWeight:'900',letterSpacing:.8,color:paper},reminderActionArrow:{fontSize:16,fontWeight:'900',color:paper},reminderFeedback:{fontSize:8,lineHeight:12,fontWeight:'700',color:ink,marginTop:9},reminderSettingsButton:{minHeight:34,marginTop:8,paddingHorizontal:10,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:ink,borderTopLeftRadius:3,borderTopRightRadius:12,borderBottomLeftRadius:12,borderBottomRightRadius:3},reminderSettingsText:{fontSize:7,fontWeight:'900',letterSpacing:.7,color:ink},
+  reminderPanel:{padding:14,marginBottom:6,backgroundColor:'#E7E8DE',borderTopLeftRadius:4,borderTopRightRadius:22,borderBottomLeftRadius:22,borderBottomRightRadius:4},reminderTitle:{fontFamily:'sans-serif-condensed',fontSize:15,fontWeight:'900',letterSpacing:.5,color:ink},reminderCopy:{fontSize:9,lineHeight:14,color:quiet,marginTop:5},reminderTestAction:{minHeight:36,marginTop:12,paddingHorizontal:11,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:ink,borderTopLeftRadius:4,borderTopRightRadius:14,borderBottomLeftRadius:14,borderBottomRightRadius:4},reminderTestText:{fontSize:7,fontWeight:'900',letterSpacing:.7,color:paper},reminderTestArrow:{fontSize:15,fontWeight:'900',color:lime},reminderTestNote:{fontSize:7,lineHeight:11,color:quiet,marginTop:5},reminderTimes:{flexDirection:'row',gap:7,marginTop:13},reminderTime:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',gap:2,backgroundColor:paper,borderRadius:14,borderWidth:1,borderColor:line},reminderTimeActive:{backgroundColor:ink,borderColor:ink},reminderTimeText:{fontSize:9,fontWeight:'800',color:ink},reminderTimeLabel:{fontSize:6,fontWeight:'800',letterSpacing:.2,color:quiet},reminderTimeTextActive:{color:paper},reminderAction:{minHeight:38,marginTop:12,paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'space-between',backgroundColor:orange,borderTopLeftRadius:4,borderTopRightRadius:15,borderBottomLeftRadius:15,borderBottomRightRadius:4},reminderActionOff:{backgroundColor:ink},reminderActionText:{fontSize:7,fontWeight:'900',letterSpacing:.8,color:paper},reminderActionArrow:{fontSize:16,fontWeight:'900',color:paper},reminderFeedback:{fontSize:8,lineHeight:12,fontWeight:'700',color:ink,marginTop:9},reminderSettingsButton:{minHeight:34,marginTop:8,paddingHorizontal:10,flexDirection:'row',alignItems:'center',justifyContent:'space-between',borderWidth:1,borderColor:ink,borderTopLeftRadius:3,borderTopRightRadius:12,borderBottomLeftRadius:12,borderBottomRightRadius:3},reminderSettingsText:{fontSize:7,fontWeight:'900',letterSpacing:.7,color:ink},
 });
 
 const a = StyleSheet.create({

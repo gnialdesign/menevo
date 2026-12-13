@@ -9,6 +9,19 @@ export const localeOptions: { id: Locale; label: string; nativeName: string }[] 
 export const intlLocales: Record<Locale, string> = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-ES' };
 
 const en: Record<string, string> = {
+  "LEVA SUA EVOLUÇÃO.": "TAKE YOUR PROGRESS WITH YOU.",
+  "BEM DE VOLTA.": "WELCOME BACK.",
+  "passos": "steps",
+  "SEMANA": "WEEK",
+  "REG.": "LOG",
+  "passos em": "steps across",
+  "neste período": "in this period",
+  "MISSÕES FEITAS": "MISSIONS DONE",
+  "ABRIR ANÁLISE VISUAL ↗": "OPEN VISUAL REVIEW ↗",
+  "LEITURA /": "REVIEW /",
+  "APAGAR ESTE RESULTADO ×": "DELETE THIS RESULT ×",
+  "Foco:": "Focus:",
+  "Complete a frase: “Hoje eu quero abrir espaço para…”": "Finish the sentence: “Today I want to make room for…”",
   'PREPARANDO SEU ESPAÇO': 'SETTING UP YOUR SPACE', 'PERFIL / AJUSTE': 'PROFILE / EDIT', 'COMEÇO / 01': 'START / 01',
   'SEU CAMINHO, SUAS REGRAS': 'YOUR PATH, YOUR RULES', 'SEM PRESSA. SEM COMPARAÇÃO.': 'NO RUSH. NO COMPARISON.',
   'MUDOU O FOCO?': 'CHANGING YOUR FOCUS?', 'COMEÇA': 'START', 'POR VOCÊ.': 'WITH YOU.',
@@ -165,6 +178,19 @@ const en: Record<string, string> = {
 };
 
 const es: Record<string, string> = {
+  "LEVA SUA EVOLUÇÃO.": "LLEVA TU PROGRESO CONTIGO.",
+  "BEM DE VOLTA.": "QUÉ BUENO QUE VOLVISTE.",
+  "passos": "pasos",
+  "SEMANA": "SEMANA",
+  "REG.": "REG.",
+  "passos em": "pasos en",
+  "neste período": "en este período",
+  "MISSÕES FEITAS": "MISIONES HECHAS",
+  "ABRIR ANÁLISE VISUAL ↗": "ABRIR ANÁLISIS VISUAL ↗",
+  "LEITURA /": "ANÁLISIS /",
+  "APAGAR ESTE RESULTADO ×": "BORRAR ESTE RESULTADO ×",
+  "Foco:": "Enfoque:",
+  "Complete a frase: “Hoje eu quero abrir espaço para…”": "Completa la frase: «Hoy quiero dejar espacio para…»",
   'PREPARANDO SEU ESPAÇO': 'PREPARANDO TU ESPACIO', 'PERFIL / AJUSTE': 'PERFIL / AJUSTES', 'COMEÇO / 01': 'INICIO / 01',
   'SEU CAMINHO, SUAS REGRAS': 'TU CAMINO, TUS REGLAS', 'SEM PRESSA. SEM COMPARAÇÃO.': 'SIN PRISA. SIN COMPARACIONES.',
   'MUDOU O FOCO?': '¿CAMBIÓ TU ENFOQUE?', 'COMEÇA': 'EMPIEZA', 'POR VOCÊ.': 'POR TI.',

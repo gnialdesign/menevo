@@ -894,9 +894,9 @@ export default function Home() {
         </View>
         <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: analysisConsent }} onPress={() => setAnalysisConsent((value) => !value)} style={a.consentRow}>
           <View style={[a.consentBox, analysisConsent && a.consentBoxChecked]}>{analysisConsent ? <Text style={a.consentCheck}>✓</Text> : null}</View>
-          <Text style={a.consentText}>Autorizo o envio desta foto à OpenAI para gerar as sugestões. A cópia temporária no armazenamento do Men’s Evolution será apagada após o processamento; o resultado fica no meu histórico até eu apagá-lo.</Text>
+          <Text style={a.consentText}>Autorizo o Men’s Evolution a usar esta foto para gerar sugestões de apresentação pessoal.</Text>
         </TouchableOpacity>
-        <View style={a.privacyNote}><Text style={a.privacyMark}>↳</Text><Text style={a.privacyText}>O envio e o processamento exigem conexão. A foto fica em armazenamento privado e é removida ao concluir, inclusive quando ocorre um erro.</Text></View>
+        <View style={a.privacyNote}><Text style={a.privacyMark}>↳</Text><Text style={a.privacyText}>Para gerar as sugestões, o app envia a foto à Anthropic (Claude). A cópia temporária no armazenamento privado do app é apagada após o processamento. O resultado fica no seu histórico até você apagá-lo.</Text></View>
         <TouchableOpacity disabled={analysisBusy || !analysisPhotoUri || !analysisConsent} onPress={submitAppearanceAnalysis} style={[a.analyzeButton, (analysisBusy || !analysisPhotoUri || !analysisConsent) && a.analyzeButtonDisabled]}><Text style={a.analyzeButtonText}>{analysisBusy ? 'LENDO A IMAGEM…' : 'FAZER MINHA LEITURA'}</Text><Text style={a.analyzeButtonArrow}>{analysisBusy ? '···' : '↗'}</Text></TouchableOpacity>
       </>}
 
